@@ -1,7 +1,27 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 class LocationService {
+  static const MethodChannel _permissionChannel =
+      MethodChannel('nl.fietsradar/permissions');
+
+  /// Requests the Android 13+ notification permission used by the ongoing
+  /// foreground-navigation notification. Older Android versions need no prompt.
+  Future<bool> requestNotificationPermission() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      return await _permissionChannel.invokeMethod<bool>(
+            'requestNotificationPermission',
+          ) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   Future<Position> determinePosition() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
