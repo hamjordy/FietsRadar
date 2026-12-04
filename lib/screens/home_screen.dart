@@ -641,7 +641,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
         _lastApproachInstructionIndex = null;
-      _lastAnnouncedGuidanceStage = 0;
         _lastAnnouncedGuidanceStage = 0;
         _lastSpokenInstructionIndex = null;
         _arrivalAnnounced = false;
@@ -776,7 +775,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
         _lastApproachInstructionIndex = null;
-      _lastAnnouncedGuidanceStage = 0;
         _lastAnnouncedGuidanceStage = 0;
         _lastSpokenInstructionIndex = null;
         _arrivalAnnounced = false;
@@ -1285,7 +1283,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
         _lastApproachInstructionIndex = null;
-      _lastAnnouncedGuidanceStage = 0;
         _lastAnnouncedGuidanceStage = 0;
         _lastSpokenInstructionIndex = null;
         _arrivalAnnounced = false;
