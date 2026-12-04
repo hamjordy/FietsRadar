@@ -1264,7 +1264,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _lastRerouteAttempt = DateTime.now();
     setState(() => _rerouting = true);
     await _announce(
-      'Je bent van de route afgeweken. Ik bereken een nieuwe fietsroute.',
+      'Je rijdt niet meer op de geplande route. Ik bereken een nieuwe fietsroute. Keer om zodra dat veilig kan.',
     );
 
     try {
