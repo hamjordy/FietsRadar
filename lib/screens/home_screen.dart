@@ -949,6 +949,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _startNavigation() async {
     if (_route == null || _destination == null) return;
+
+    // Android 13+ hides ordinary app notifications until the user grants
+    // POST_NOTIFICATIONS. Ask while the app is visible, before starting the
+    // location foreground service.
+    final notificationsAllowed =
+        await _locationService.requestNotificationPermission();
+    if (!mounted) return;
+    if (!notificationsAllowed &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      _showMessage(
+        'Meldingen zijn niet toegestaan. Navigatie kan starten, maar de '
+        'blijvende melding is mogelijk niet zichtbaar. Zet meldingen aan '
+        'voor FietsRadar in de Android-instellingen.',
+      );
+    }
     _announcedNearbyReportIds.clear();
     _rideStartedAt = DateTime.now();
     _ridePausedAt = null;
