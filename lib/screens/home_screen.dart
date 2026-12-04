@@ -93,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _instructionCursor = 0;
   int _furthestRouteIndex = 0;
   int? _lastApproachInstructionIndex;
+  int _lastAnnouncedGuidanceStage = 0;
   int? _lastSpokenInstructionIndex;
   int _offRouteUpdates = 0;
   bool _rerouting = false;
@@ -640,6 +641,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
         _lastApproachInstructionIndex = null;
+      _lastAnnouncedGuidanceStage = 0;
+        _lastAnnouncedGuidanceStage = 0;
         _lastSpokenInstructionIndex = null;
         _arrivalAnnounced = false;
       });
@@ -773,6 +776,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
         _lastApproachInstructionIndex = null;
+      _lastAnnouncedGuidanceStage = 0;
+        _lastAnnouncedGuidanceStage = 0;
         _lastSpokenInstructionIndex = null;
         _arrivalAnnounced = false;
       });
@@ -972,6 +977,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _instructionCursor = 0;
       _furthestRouteIndex = 0;
       _lastApproachInstructionIndex = null;
+      _lastAnnouncedGuidanceStage = 0;
       _lastSpokenInstructionIndex = null;
       _arrivalAnnounced = false;
     });
@@ -1142,6 +1148,7 @@ class _HomeScreenState extends State<HomeScreen> {
         nearestIndex > route.instructions[_instructionCursor].pointIndex + 5) {
       _instructionCursor++;
       _lastApproachInstructionIndex = null;
+      _lastAnnouncedGuidanceStage = 0;
       _lastSpokenInstructionIndex = null;
     }
 
@@ -1152,21 +1159,32 @@ class _HomeScreenState extends State<HomeScreen> {
         nearestIndex,
         instruction.pointIndex,
       );
-      if (metersToTurn <= 30 &&
-          _lastSpokenInstructionIndex != _instructionCursor) {
-        _lastSpokenInstructionIndex = _instructionCursor;
+      // Announce each manoeuvre in stages, without repeating a stage on
+      // every GPS update. If a GPS fix jumps past a stage, announce only the
+      // closest useful instruction rather than replaying missed warnings.
+      final guidanceStage = metersToTurn <= 15
+          ? 4
+          : metersToTurn <= 50
+              ? 3
+              : metersToTurn <= 200
+                  ? 2
+                  : metersToTurn <= 500
+                      ? 1
+                      : 0;
+      if (guidanceStage > _lastAnnouncedGuidanceStage) {
+        _lastAnnouncedGuidanceStage = guidanceStage;
         _lastApproachInstructionIndex = _instructionCursor;
-        unawaited(_announce('Nu: ${instruction.spokenText}.'));
-      } else if (metersToTurn > 30 &&
-          metersToTurn <= 180 &&
-          _lastApproachInstructionIndex != _instructionCursor) {
-        _lastApproachInstructionIndex = _instructionCursor;
-        final roundedMeters = (metersToTurn / 10).round() * 10;
-        unawaited(
-          _announce(
-            'Over ongeveer $roundedMeters meter, ${instruction.spokenText}.',
-          ),
-        );
+        if (guidanceStage == 4) {
+          _lastSpokenInstructionIndex = _instructionCursor;
+          unawaited(_announce('Nu: ${instruction.spokenText}.'));
+        } else {
+          final roundedMeters = (metersToTurn / 10).round() * 10;
+          unawaited(
+            _announce(
+              'Over ongeveer $roundedMeters meter, ${instruction.spokenText}.',
+            ),
+          );
+        }
       }
     }
 
@@ -1267,6 +1285,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
         _lastApproachInstructionIndex = null;
+      _lastAnnouncedGuidanceStage = 0;
+        _lastAnnouncedGuidanceStage = 0;
         _lastSpokenInstructionIndex = null;
         _arrivalAnnounced = false;
       });
