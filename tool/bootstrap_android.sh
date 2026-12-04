@@ -27,6 +27,7 @@ permissions = [
     "android.permission.ACCESS_COARSE_LOCATION",
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_LOCATION",
 ]
 missing = [
     f'    <uses-permission android:name="{permission}" />'
