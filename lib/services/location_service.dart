@@ -31,26 +31,28 @@ class LocationService {
     );
   }
 
-  /// Tracks GPS continuously. On Android, a user-started navigation session
-  /// can opt into a location foreground service with an ongoing notification.
+  /// Uses Android's native location stream for frequent, precise updates.
+  /// Navigation opts into a foreground service so tracking can continue
+  /// when the screen is off; ordinary map tracking stays foreground-only.
   Stream<Position> watchPosition({
     bool keepAliveInBackground = false,
   }) {
-    if (defaultTargetPlatform == TargetPlatform.android &&
-        keepAliveInBackground) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
       return Geolocator.getPositionStream(
         locationSettings: AndroidSettings(
           accuracy: LocationAccuracy.bestForNavigation,
-          distanceFilter: 5,
-          intervalDuration: const Duration(seconds: 3),
-          foregroundNotificationConfig: const ForegroundNotificationConfig(
-            notificationTitle: 'FietsRadar · Navigatie actief',
-            notificationText:
-                'Je GPS-route wordt bijgehouden. Open FietsRadar om de navigatie te stoppen.',
-            notificationChannelName: 'FietsRadar navigatie',
-            enableWakeLock: true,
-            setOngoing: true,
-          ),
+          distanceFilter: 0,
+          intervalDuration: const Duration(seconds: 1),
+          foregroundNotificationConfig: keepAliveInBackground
+              ? const ForegroundNotificationConfig(
+                  notificationTitle: 'FietsRadar · Navigatie actief',
+                  notificationText:
+                      'Je GPS-route wordt bijgehouden. Open FietsRadar om de navigatie te stoppen.',
+                  notificationChannelName: 'FietsRadar navigatie',
+                  enableWakeLock: true,
+                  setOngoing: true,
+                )
+              : null,
         ),
       );
     }
@@ -58,7 +60,7 @@ class LocationService {
     return Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.bestForNavigation,
-        distanceFilter: 5,
+        distanceFilter: 0,
       ),
     );
   }
