@@ -939,6 +939,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _lastPersistedRideMeters = 0;
     _rideMaxSpeedKmh = 0;
     setState(() {
+      // Always return to the map when navigation starts so the live route
+      // guidance panel is visible, even if the user was on another tab.
+      _selectedTab = 0;
       _navigating = true;
       _offRoute = false;
       _offRouteUpdates = 0;
@@ -953,6 +956,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // persistent notification when the screen is turned off.
     await _startPositionTracking(keepAliveInBackground: true);
     if (!mounted || !_navigating) return;
+    // Center the live map on the rider immediately; the route panel above it
+    // displays the next manoeuvre and remaining distance.
+    _mapController.move(_currentLocation, 16);
     await _persistActiveRideSession();
     await _announce(
       'FietsRadar navigatie gestart. '
