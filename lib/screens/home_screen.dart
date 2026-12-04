@@ -92,9 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _searchError;
   int _instructionCursor = 0;
   int _furthestRouteIndex = 0;
-  int? _lastApproachInstructionIndex;
   int _lastAnnouncedGuidanceStage = 0;
-  int? _lastSpokenInstructionIndex;
   int _offRouteUpdates = 0;
   bool _rerouting = false;
   bool _backgroundTrackingActive = false;
@@ -640,10 +638,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _offRouteUpdates = 0;
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
-        _lastApproachInstructionIndex = null;
-        _lastAnnouncedGuidanceStage = 0;
-        _lastSpokenInstructionIndex = null;
-        _arrivalAnnounced = false;
+          _lastAnnouncedGuidanceStage = 0;
+          _arrivalAnnounced = false;
       });
       _mapController.fitCamera(
         CameraFit.bounds(
@@ -774,10 +770,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _offRouteUpdates = 0;
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
-        _lastApproachInstructionIndex = null;
-        _lastAnnouncedGuidanceStage = 0;
-        _lastSpokenInstructionIndex = null;
-        _arrivalAnnounced = false;
+          _lastAnnouncedGuidanceStage = 0;
+          _arrivalAnnounced = false;
       });
       await _startPositionTracking(keepAliveInBackground: true);
       if (!mounted) return;
@@ -974,9 +968,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _offRouteUpdates = 0;
       _instructionCursor = 0;
       _furthestRouteIndex = 0;
-      _lastApproachInstructionIndex = null;
       _lastAnnouncedGuidanceStage = 0;
-      _lastSpokenInstructionIndex = null;
       _arrivalAnnounced = false;
     });
     // Start the foreground location service while the app is visible. Android
@@ -1145,9 +1137,7 @@ class _HomeScreenState extends State<HomeScreen> {
     while (_instructionCursor < route.instructions.length &&
         nearestIndex > route.instructions[_instructionCursor].pointIndex + 5) {
       _instructionCursor++;
-      _lastApproachInstructionIndex = null;
       _lastAnnouncedGuidanceStage = 0;
-      _lastSpokenInstructionIndex = null;
     }
 
     final instruction = _nextInstruction;
@@ -1171,9 +1161,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       : 0;
       if (guidanceStage > _lastAnnouncedGuidanceStage) {
         _lastAnnouncedGuidanceStage = guidanceStage;
-        _lastApproachInstructionIndex = _instructionCursor;
         if (guidanceStage == 4) {
-          _lastSpokenInstructionIndex = _instructionCursor;
           unawaited(_announce('Nu: ${instruction.spokenText}.'));
         } else {
           final roundedMeters = (metersToTurn / 10).round() * 10;
@@ -1282,10 +1270,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _offRouteUpdates = 0;
         _instructionCursor = 0;
         _furthestRouteIndex = 0;
-        _lastApproachInstructionIndex = null;
-        _lastAnnouncedGuidanceStage = 0;
-        _lastSpokenInstructionIndex = null;
-        _arrivalAnnounced = false;
+          _lastAnnouncedGuidanceStage = 0;
+          _arrivalAnnounced = false;
       });
 
       _mapController.fitCamera(
