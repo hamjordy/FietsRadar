@@ -147,9 +147,24 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   double get _speedKmh {
-    final speed = (_position?.speed ?? 0) * 3.6;
-    return speed.isFinite ? math.max(0.0, speed).toDouble() : 0.0;
+    final position = _position;
+    if (position == null) return 0.0;
+
+    // Never display an old GPS speed as if it were live. Ignore fixes with
+    // poor horizontal or speed accuracy, which commonly cause speed jumps.
+    final age = DateTime.now().difference(position.timestamp);
+    if (age.isNegative || age > const Duration(seconds: 5)) return 0.0;
+    if (!position.accuracy.isFinite || position.accuracy > 30) return 0.0;
+    if (!position.speedAccuracy.isFinite || position.speedAccuracy > 3.0) {
+      return 0.0;
+    }
+
+    final speed = position.speed;
+    if (!speed.isFinite || speed < 0.45) return 0.0;
+    return (speed * 3.6).clamp(0.0, 99.0).toDouble();
   }
+
+  double? _lastMapHeading;
 
   @override
   void initState() {
@@ -255,8 +270,16 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     if (_navigating && !_ridePaused && _route != null) {
-      // Keep the rider centered on the map while turn-by-turn navigation runs.
-      _mapController.move(_currentLocation, 16);
+      // Follow the cyclist closely and rotate the map so the riding direction
+      // stays at the top, like a dedicated car/bicycle navigation device.
+      _mapController.move(_currentLocation, 18.2);
+      final heading = position.heading;
+      if (_speedKmh >= 5 && heading.isFinite &&
+          (_lastMapHeading == null ||
+              (heading - _lastMapHeading!).abs() >= 4)) {
+        _mapController.rotate(-heading);
+        _lastMapHeading = heading;
+      }
       _checkRouteProgress();
       // Keep an already-open route instruction sheet synchronized with GPS.
       _navigationUiTick.value++;
@@ -938,6 +961,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _recordedRideMeters = 0;
     _lastPersistedRideMeters = 0;
     _rideMaxSpeedKmh = 0;
+    _lastMapHeading = null;
     setState(() {
       // Always return to the map when navigation starts so the live route
       // guidance panel is visible, even if the user was on another tab.
@@ -958,7 +982,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted || !_navigating) return;
     // Center the live map on the rider immediately; the route panel above it
     // displays the next manoeuvre and remaining distance.
-    _mapController.move(_currentLocation, 16);
+    _mapController.move(_currentLocation, 18.2);
+    if (_position != null && _position!.heading.isFinite &&
+        _position!.speed >= 1.4) {
+      _mapController.rotate(-_position!.heading);
+      _lastMapHeading = _position!.heading;
+    }
     await _persistActiveRideSession();
     await _announce(
       'FietsRadar navigatie gestart. '
@@ -1705,22 +1734,88 @@ class _HomeScreenState extends State<HomeScreen> {
       markers.add(
         Marker(
           point: _currentLocation,
-          width: 48,
-          height: 48,
-          child: Container(
-            decoration: BoxDecoration(
-              color: FietsRadarApp.forest,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 4),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.22),
-                  blurRadius: 12,
+          width: _navigating ? 92 : 56,
+          height: _navigating ? 112 : 56,
+          // Keep the bicycle upright while the map itself turns to follow
+          // the rider's heading during active navigation.
+          rotate: _navigating,
+          child: _navigating
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 82,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF123D32),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: Colors.white, width: 4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.32),
+                            blurRadius: 18,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Positioned(
+                            top: 7,
+                            child: Icon(Icons.navigation_rounded,
+                                color: Color(0xFFB9F36A), size: 25),
+                          ),
+                          const Icon(Icons.directions_bike_rounded,
+                              color: Colors.white, size: 58),
+                          Positioned(
+                            bottom: 5,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFB9F36A),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${_speedKmh.toStringAsFixed(0)} km/u',
+                                style: const TextStyle(
+                                  color: Color(0xFF123D32),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 4,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF123D32),
+                        borderRadius: BorderRadius.vertical(
+                            bottom: Radius.circular(4)),
+                      ),
+                    ),
+                  ],
+                )
+              : Container(
+                  decoration: BoxDecoration(
+                    color: FietsRadarApp.forest,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 4),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.22),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.pedal_bike,
+                      color: Colors.white, size: 29),
                 ),
-              ],
-            ),
-            child: const Icon(Icons.pedal_bike, color: Colors.white, size: 25),
-          ),
         ),
       );
     }
