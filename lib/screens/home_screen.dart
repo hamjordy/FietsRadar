@@ -302,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
           : ((heading - previousHeading + 540) % 360) - 180;
       if (_speedKmh >= 5 && heading.isFinite && headingDelta.abs() >= 4) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || !_mapReady || !_navigating || _ridePaused) return;
+          if (!mounted || !_mapReady || !_navigating || _ridePaused || !_followMode) return;
           _mapController.rotate(-heading);
         });
         _lastMapHeading = heading;
@@ -1003,6 +1003,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _rideMaxSpeedKmh = 0;
     _lastMapHeading = null;
     setState(() {
+      // A new navigation session always starts with automatic rider follow.
+      _followMode = true;
       // Always return to the map when navigation starts so the live route
       // guidance panel is visible, even if the user was on another tab.
       _selectedTab = 0;
@@ -1028,7 +1030,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _position!.speed >= 1.4) {
       final heading = _position!.heading;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_mapReady || !_navigating) return;
+        if (!mounted || !_mapReady || !_navigating || !_followMode) return;
         _mapController.rotate(-heading);
       });
       _lastMapHeading = heading;
