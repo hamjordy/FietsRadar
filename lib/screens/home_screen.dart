@@ -167,12 +167,21 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _mapReady = false;
   bool _followMode = true;
 
-  void _followRider({double zoom = 18.2}) {
+  double get _navigationZoom {
+    final speed = _speedKmh;
+    if (speed >= 30) return 16.8;
+    if (speed >= 20) return 17.2;
+    if (speed >= 10) return 17.7;
+    return 18.2;
+  }
+
+  void _followRider({double? zoom}) {
     if (!mounted || !_mapReady || _position == null || !_followMode) return;
     final target = _currentLocation;
+    final targetZoom = zoom ?? _navigationZoom;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_mapReady || !_navigating || _ridePaused) return;
-      _mapController.move(target, zoom);
+      if (!mounted || !_mapReady || !_navigating || _ridePaused || !_followMode) return;
+      _mapController.move(target, targetZoom);
     });
   }
 
