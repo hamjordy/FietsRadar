@@ -165,9 +165,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   double? _lastMapHeading;
   bool _mapReady = false;
+  bool _followMode = true;
 
   void _followRider({double zoom = 18.2}) {
-    if (!mounted || !_mapReady || _position == null) return;
+    if (!mounted || !_mapReady || _position == null || !_followMode) return;
     final target = _currentLocation;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_mapReady || !_navigating || _ridePaused) return;
@@ -1964,11 +1965,16 @@ class _HomeScreenState extends State<HomeScreen> {
             initialZoom: 7.5,
             minZoom: 4,
             maxZoom: 19,
+            onPositionChanged: (camera, hasGesture) {
+              if (hasGesture && _navigating && !_ridePaused && _followMode) {
+                setState(() => _followMode = false);
+              }
+            },
             onMapReady: () {
               _mapReady = true;
               // Restore follow mode if navigation was started before the map
               // finished mounting or after returning from another tab.
-              if (_navigating && !_ridePaused) _followRider();
+              if (_navigating && !_ridePaused && _followMode) _followRider();
             },
           ),
           children: [
@@ -2185,14 +2191,20 @@ class _HomeScreenState extends State<HomeScreen> {
             heroTag: 'my-location',
             backgroundColor: Colors.white,
             foregroundColor: FietsRadarApp.forest,
+            tooltip: _navigating && !_followMode ? 'Volg mijn locatie' : 'Mijn locatie',
             onPressed: () async {
               if (_position == null) {
                 await _initializeLocation();
+              } else if (_navigating && !_ridePaused) {
+                setState(() => _followMode = true);
+                _followRider(zoom: 18.2);
               } else {
                 _mapController.move(_currentLocation, 16);
               }
             },
-            child: const Icon(Icons.my_location_rounded),
+            child: Icon(_navigating && !_followMode
+                ? Icons.gps_fixed_rounded
+                : Icons.my_location_rounded),
           ),
         ),
         Positioned(
