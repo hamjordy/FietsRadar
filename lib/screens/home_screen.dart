@@ -308,11 +308,16 @@ class _HomeScreenState extends State<HomeScreen> {
       // rebuilt (for example immediately after switching back to the map tab).
       _followRider();
       final heading = position.heading;
+      final headingIsReliable = heading.isFinite &&
+          heading >= 0 &&
+          heading <= 360 &&
+          position.headingAccuracy.isFinite &&
+          position.headingAccuracy <= 35;
       final previousHeading = _lastMapHeading;
       final headingDelta = previousHeading == null
           ? double.infinity
           : ((heading - previousHeading + 540) % 360) - 180;
-      if (_speedKmh >= 5 && heading.isFinite && headingDelta.abs() >= 4) {
+      if (_speedKmh >= 5 && headingIsReliable && headingDelta.abs() >= 4) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted || !_mapReady || !_navigating || _ridePaused || !_followMode) return;
           _mapController.rotate(-heading);
@@ -1038,7 +1043,12 @@ class _HomeScreenState extends State<HomeScreen> {
     // The map may just have been rebuilt after switching tabs. Queue the
     // initial camera update until FlutterMap confirms it is attached.
     _followRider();
-    if (_position != null && _position!.heading.isFinite &&
+    if (_position != null &&
+        _position!.heading.isFinite &&
+        _position!.heading >= 0 &&
+        _position!.heading <= 360 &&
+        _position!.headingAccuracy.isFinite &&
+        _position!.headingAccuracy <= 35 &&
         _position!.speed >= 1.4) {
       final heading = _position!.heading;
       WidgetsBinding.instance.addPostFrameCallback((_) {
