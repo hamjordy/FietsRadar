@@ -176,8 +176,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _followRider({double? zoom}) {
-    if (!mounted || !_mapReady || _position == null || !_followMode) return;
-    final target = _currentLocation;
+    final position = _position;
+    if (!mounted || !_mapReady || position == null || !_followMode) return;
+
+    // Ignore stale or very inaccurate GPS fixes for camera movement. This
+    // prevents the map from jumping to a bad position while the GPS recovers.
+    final fixAge = DateTime.now().difference(position.timestamp);
+    if (fixAge.isNegative ||
+        fixAge > const Duration(seconds: 8) ||
+        !position.accuracy.isFinite ||
+        position.accuracy > 50) {
+      return;
+    }
+
+    final target = LatLng(position.latitude, position.longitude);
     final targetZoom = zoom ?? _navigationZoom;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_mapReady || !_navigating || _ridePaused || !_followMode) return;
