@@ -164,6 +164,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   double? _lastMapHeading;
+  bool _mapReady = false;
+
+  void _followRider({double zoom = 18.2}) {
+    if (!mounted || !_mapReady || _position == null) return;
+    final target = _currentLocation;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_mapReady || !_navigating || _ridePaused) return;
+      _mapController.move(target, zoom);
+    });
+  }
 
   @override
   void initState() {
@@ -271,12 +281,20 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_navigating && !_ridePaused && _route != null) {
       // Follow the cyclist closely and rotate the map so the riding direction
       // stays at the top, like a dedicated car/bicycle navigation device.
-      _mapController.move(_currentLocation, 18.2);
+      // Re-center after the widget has applied this GPS update. Doing this
+      // post-frame avoids sending camera commands while FlutterMap is being
+      // rebuilt (for example immediately after switching back to the map tab).
+      _followRider();
       final heading = position.heading;
-      if (_speedKmh >= 5 && heading.isFinite &&
-          (_lastMapHeading == null ||
-              (heading - _lastMapHeading!).abs() >= 4)) {
-        _mapController.rotate(-heading);
+      final previousHeading = _lastMapHeading;
+      final headingDelta = previousHeading == null
+          ? double.infinity
+          : ((heading - previousHeading + 540) % 360) - 180;
+      if (_speedKmh >= 5 && heading.isFinite && headingDelta.abs() >= 4) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_mapReady || !_navigating || _ridePaused) return;
+          _mapController.rotate(-heading);
+        });
         _lastMapHeading = heading;
       }
       _checkRouteProgress();
@@ -993,11 +1011,17 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted || !_navigating) return;
     // Center the live map on the rider immediately; the route panel above it
     // displays the next manoeuvre and remaining distance.
-    _mapController.move(_currentLocation, 18.2);
+    // The map may just have been rebuilt after switching tabs. Queue the
+    // initial camera update until FlutterMap confirms it is attached.
+    _followRider();
     if (_position != null && _position!.heading.isFinite &&
         _position!.speed >= 1.4) {
-      _mapController.rotate(-_position!.heading);
-      _lastMapHeading = _position!.heading;
+      final heading = _position!.heading;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_mapReady || !_navigating) return;
+        _mapController.rotate(-heading);
+      });
+      _lastMapHeading = heading;
     }
     await _persistActiveRideSession();
     await _announce(
@@ -1935,11 +1959,17 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         FlutterMap(
           mapController: _mapController,
-          options: const MapOptions(
+          options: MapOptions(
             initialCenter: _netherlandsCenter,
             initialZoom: 7.5,
             minZoom: 4,
             maxZoom: 19,
+            onMapReady: () {
+              _mapReady = true;
+              // Restore follow mode if navigation was started before the map
+              // finished mounting or after returning from another tab.
+              if (_navigating && !_ridePaused) _followRider();
+            },
           ),
           children: [
             TileLayer(
