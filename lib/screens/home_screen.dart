@@ -193,6 +193,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final targetZoom = zoom ?? _navigationZoom;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_mapReady || !_navigating || _ridePaused || !_followMode) return;
+
+      // Avoid tiny GPS-noise corrections that make the map visibly tremble.
+      // Keep zoom changes responsive even when the rider has barely moved.
+      final camera = _mapController.camera;
+      final distanceToTarget = const Distance().as(
+        LengthUnit.Meter,
+        camera.center,
+        target,
+      );
+      final zoomChanged = (camera.zoom - targetZoom).abs() >= 0.1;
+      if (distanceToTarget < 2.5 && !zoomChanged) return;
+
       _mapController.move(target, targetZoom);
     });
   }
