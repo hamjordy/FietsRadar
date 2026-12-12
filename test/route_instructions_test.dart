@@ -136,4 +136,28 @@ void main() {
       );
     });
   });
+
+  group('Navigation GPS fix validation', () {
+    final now = DateTime.utc(2026, 12, 12, 12);
+
+    test('accepts a recent accurate GPS fix', () {
+      expect(isUsableNavigationFix(now.subtract(const Duration(seconds: 3)), 12, now: now), isTrue);
+    });
+
+    test('rejects stale and future-dated GPS fixes', () {
+      expect(isUsableNavigationFix(now.subtract(const Duration(seconds: 9)), 10, now: now), isFalse);
+      expect(isUsableNavigationFix(now.add(const Duration(seconds: 1)), 10, now: now), isFalse);
+    });
+
+    test('rejects inaccurate, zero and non-finite accuracy', () {
+      for (final accuracy in [56.0, 0.0, -1.0, double.nan, double.infinity]) {
+        expect(isUsableNavigationFix(now, accuracy, now: now), isFalse);
+      }
+    });
+
+    test('supports a stricter accuracy limit for rerouting', () {
+      expect(isUsableNavigationFix(now, 40, now: now, maxAccuracy: 35), isFalse);
+      expect(isUsableNavigationFix(now, 30, now: now, maxAccuracy: 35), isTrue);
+    });
+  });
 }
