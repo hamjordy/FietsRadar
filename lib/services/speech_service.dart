@@ -6,7 +6,15 @@ class SpeechService {
 
   Future<void> initialize() async {
     if (_ready) return;
-    await _tts.setLanguage('nl-NL');
+
+    // Speech engines differ between Android devices. A missing Dutch voice or
+    // unsupported tuning option must not disable navigation guidance entirely.
+    try {
+      await _tts.setLanguage('nl-NL');
+    } catch (_) {
+      // Continue with the device's default speech language.
+    }
+
     // Prefer a Dutch female voice when Android exposes one. The exact voice
     // catalogue depends on the speech engine installed on the user's phone.
     try {
@@ -38,22 +46,39 @@ class SpeechService {
         }
       }
     } catch (_) {
-      // Keep Android's default Dutch voice if voice discovery is unavailable.
+      // Keep Android's default voice if voice discovery is unavailable.
     }
-    await _tts.setSpeechRate(0.46);
-    await _tts.setPitch(1.08);
-    await _tts.setVolume(1.0);
-    await _tts.awaitSpeakCompletion(true);
+
+    try {
+      await _tts.setSpeechRate(0.46);
+    } catch (_) {}
+    try {
+      await _tts.setPitch(1.08);
+    } catch (_) {}
+    try {
+      await _tts.setVolume(1.0);
+    } catch (_) {}
+    try {
+      await _tts.awaitSpeakCompletion(true);
+    } catch (_) {}
     _ready = true;
   }
 
   Future<void> announce(String message) async {
-    await initialize();
-    await _tts.stop();
-    await _tts.speak(message);
+    try {
+      await initialize();
+      await _tts.stop();
+      await _tts.speak(message);
+    } catch (_) {
+      // A device speech-engine failure must not interrupt GPS navigation.
+    }
   }
 
-  Future<void> stop() => _tts.stop();
+  Future<void> stop() async {
+    try {
+      await _tts.stop();
+    } catch (_) {}
+  }
 
-  Future<void> dispose() => _tts.stop();
+  Future<void> dispose() => stop();
 }
