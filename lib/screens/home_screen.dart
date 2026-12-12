@@ -1371,15 +1371,10 @@ class _HomeScreenState extends State<HomeScreen> {
       // Announce each manoeuvre in stages, without repeating a stage on
       // every GPS update. If a GPS fix jumps past a stage, announce only the
       // closest useful instruction rather than replaying missed warnings.
-      final guidanceStage = metersToTurn <= 15
-          ? 4
-          : metersToTurn <= 50
-              ? 3
-              : metersToTurn <= 200
-                  ? 2
-                  : metersToTurn <= 500
-                      ? 1
-                      : 0;
+      final guidanceStage = RouteInstruction.guidanceStageForDistance(
+        metersToTurn,
+        _speedKmh,
+      );
       if (guidanceStage > _lastAnnouncedGuidanceStage) {
         _lastAnnouncedGuidanceStage = guidanceStage;
         if (guidanceStage == 4) {
