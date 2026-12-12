@@ -81,4 +81,59 @@ void main() {
       expect(instruction.label, 'Volg de fietsroute');
     });
   });
+
+  group('RouteService route geometry', () {
+    test('converts valid GeoJSON longitude-latitude pairs', () {
+      final points = RouteService.parseRoutePoints([
+        [5.1, 52.1],
+        [5.2, 52.2],
+      ]);
+
+      expect(points, hasLength(2));
+      expect(points.first.latitude, 52.1);
+      expect(points.first.longitude, 5.1);
+      expect(points.last.latitude, 52.2);
+      expect(points.last.longitude, 5.2);
+    });
+
+    test('rejects malformed coordinate pairs', () {
+      expect(
+        () => RouteService.parseRoutePoints([
+          [5.1, 52.1],
+          ['bad', 52.2],
+        ]),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejects non-finite and out-of-range coordinates', () {
+      expect(
+        () => RouteService.parseRoutePoints([
+          [5.1, 52.1],
+          [double.nan, 52.2],
+        ]),
+        throwsA(isA<Exception>()),
+      );
+      expect(
+        () => RouteService.parseRoutePoints([
+          [5.1, 52.1],
+          [5.2, 91],
+        ]),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejects route geometry with fewer than two points', () {
+      expect(
+        () => RouteService.parseRoutePoints([
+          [5.1, 52.1],
+        ]),
+        throwsA(isA<Exception>()),
+      );
+      expect(
+        () => RouteService.parseRoutePoints(null),
+        throwsA(isA<Exception>()),
+      );
+    });
+  });
 }
