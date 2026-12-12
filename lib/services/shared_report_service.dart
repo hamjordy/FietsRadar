@@ -12,6 +12,8 @@ class SharedReportService {
   static bool _initialized = false;
   static bool _initializationFailed = false;
 
+  static const Duration _requestTimeout = Duration(seconds: 15);
+
   bool get isConfigured =>
       _projectUrl.startsWith('https://') && _publishableKey.isNotEmpty;
 
@@ -100,7 +102,8 @@ class SharedReportService {
         .from('road_reports')
         .update({'is_resolved': true})
         .eq('id', reportId)
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .timeout(_requestTimeout);
   }
 
   Future<void> deleteReport(String reportId) async {
@@ -112,6 +115,7 @@ class SharedReportService {
         .from('road_reports')
         .delete()
         .eq('id', reportId)
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .timeout(_requestTimeout);
   }
 }
