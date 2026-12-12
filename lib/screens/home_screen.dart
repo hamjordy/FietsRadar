@@ -1305,8 +1305,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final position = _position;
     if (route == null || position == null || route.points.isEmpty) return;
 
-    // Ignore poor GPS fixes: they should not trigger a false reroute or a wrong turn.
-    if (position.accuracy > 55) return;
+    // Ignore stale, future-dated or inaccurate GPS fixes. A stale point
+    // must never trigger a false off-route warning or automatic reroute.
+    if (!isUsableNavigationFix(position.timestamp, position.accuracy)) return;
 
     final current = LatLng(position.latitude, position.longitude);
     const distance = Distance();
@@ -1471,13 +1472,37 @@ class _HomeScreenState extends State<HomeScreen> {
       'Je rijdt niet meer op de geplande route. Ik bereken een nieuwe fietsroute. Keer om zodra dat veilig kan.',
     );
 
+    // Speech may take long enough for the GPS fix to become stale. Start the
+    // request from the newest reliable location, never the old trigger point.
+    final latestPosition = _position;
+    if (latestPosition == null ||
+        !isUsableNavigationFix(
+          latestPosition.timestamp,
+          latestPosition.accuracy,
+          maxAccuracy: 35,
+        )) {
+      if (mounted) {
+        setState(() => _rerouting = false);
+        _showMessage(
+          'Wachten op een nauwkeurige GPS-locatie voordat de route opnieuw wordt berekend.',
+        );
+      }
+      return;
+    }
+
     try {
       final route = await _routeService.getBikeRoute(
-        start: LatLng(position.latitude, position.longitude),
+        start: LatLng(latestPosition.latitude, latestPosition.longitude),
         destination: destination.location,
         profile: _routeProfile,
       );
       if (!mounted) return;
+      // Do not install a late response after navigation was stopped or the
+      // rider selected a different destination while routing was in flight.
+      if (!_navigating || !identical(_destination, destination)) {
+        setState(() => _rerouting = false);
+        return;
+      }
 
       setState(() {
         _route = route;
