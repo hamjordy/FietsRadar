@@ -11,6 +11,7 @@ class SharedReportService {
 
   static bool _initialized = false;
   static bool _initializationFailed = false;
+  static Future<void>? _initialization;
 
   static const Duration _requestTimeout = Duration(seconds: 15);
 
@@ -22,7 +23,10 @@ class SharedReportService {
   String? get currentUserId =>
       isReady ? Supabase.instance.client.auth.currentUser?.id : null;
 
-  static Future<void> initialize() async {
+  static Future<void> initialize() =>
+      _initialization ??= _initialize();
+
+  static Future<void> _initialize() async {
     if (!_projectUrl.startsWith('https://') || _publishableKey.isEmpty) {
       return;
     }
@@ -46,6 +50,7 @@ class SharedReportService {
   }
 
   Future<void> ensureSignedIn() async {
+    await initialize();
     if (_client.auth.currentUser != null) return;
     await _client.auth
         .signInAnonymously()
