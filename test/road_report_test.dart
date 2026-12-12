@@ -88,7 +88,12 @@ void main() {
       expect(report.type, ReportType.slippery);
       expect(report.ownerId, 'a6e2fc01-a5ed-4e56-aebd-1136951aa51f');
       expect(report.location.latitude, 52.0907);
-      expect(report.createdAt.toUtc(), DateTime.utc(2026, 11, 26, 17));
+      expect(
+        report.createdAt.toUtc(),
+        DateTime.parse(
+          (DateTime.now().toUtc().subtract(const Duration(hours: 1))).toIso8601String(),
+        ),
+      );
       expect(report.expiresAt, isNotNull);
     });
 
