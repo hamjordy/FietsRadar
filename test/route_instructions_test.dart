@@ -159,5 +159,46 @@ void main() {
       expect(isUsableNavigationFix(now, 40, now: now, maxAccuracy: 35), isFalse);
       expect(isUsableNavigationFix(now, 30, now: now, maxAccuracy: 35), isTrue);
     });
+
+    test('rejects duplicate and out-of-order GPS updates', () {
+      final previous = now.subtract(const Duration(seconds: 2));
+      expect(
+        isNewerUsableNavigationFix(previous, 8, previousTimestamp: previous, now: now),
+        isFalse,
+      );
+      expect(
+        isNewerUsableNavigationFix(
+          previous.subtract(const Duration(seconds: 1)),
+          8,
+          previousTimestamp: previous,
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(
+        isNewerUsableNavigationFix(
+          now.subtract(const Duration(seconds: 1)),
+          8,
+          previousTimestamp: previous,
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejects GPS fixes that are too old or too inaccurate for map tracking', () {
+      expect(
+        isNewerUsableNavigationFix(
+          now.subtract(const Duration(seconds: 16)),
+          8,
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(
+        isNewerUsableNavigationFix(now, 101, now: now),
+        isFalse,
+      );
+    });
   });
 }
