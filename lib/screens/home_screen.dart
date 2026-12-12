@@ -270,7 +270,9 @@ class _HomeScreenState extends State<HomeScreen> {
         camera.center.longitude +
             (target.longitude - camera.center.longitude) * centerFactor,
       );
-      final smoothedZoom = camera.zoom + zoomDelta.clamp(-0.35, 0.35) * 0.4;
+      // Let speed-adaptive zoom settle promptly. The previous 0.14-step per
+      // GPS update could take many seconds to reach the intended scale.
+      final smoothedZoom = camera.zoom + zoomDelta.clamp(-0.5, 0.5) * 0.75;
 
       _mapController.move(smoothedCenter, smoothedZoom);
     });
