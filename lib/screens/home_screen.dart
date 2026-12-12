@@ -377,7 +377,9 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         _schedulePositionReconnect();
       },
-      onDone: _schedulePositionReconnect,
+      onDone: () => _schedulePositionReconnect(
+        keepAliveInBackground: keepAliveInBackground,
+      ),
     );
 
     setState(() {
@@ -386,11 +388,22 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _schedulePositionReconnect() {
+  void _schedulePositionReconnect({
+    bool keepAliveInBackground = false,
+  }) {
     if (!mounted || _positionReconnectTimer?.isActive == true) return;
     _positionReconnectTimer = Timer(const Duration(seconds: 5), () {
       if (!mounted) return;
-      unawaited(_startPositionTracking());
+      // Preserve the Android foreground service after a navigation stream
+      // closes, so tracking continues when the screen is turned off.
+      final resumeInBackground = keepAliveInBackground &&
+          _navigating &&
+          !_ridePaused;
+      unawaited(
+        _startPositionTracking(
+          keepAliveInBackground: resumeInBackground,
+        ),
+      );
     });
   }
 
