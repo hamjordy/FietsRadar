@@ -102,7 +102,10 @@ class RouteInstruction {
     }
   }
 
-  static List<RouteInstruction> parseAll(dynamic rawInstructions) {
+  static List<RouteInstruction> parseAll(
+    dynamic rawInstructions, {
+    int? maxPointIndex,
+  }) {
     if (rawInstructions is! List) return const [];
 
     final parsed = <RouteInstruction>[];
@@ -114,7 +117,12 @@ class RouteInstruction {
 
       final pointIndex = values[0].toInt();
       final command = values[1].toInt();
-      if (pointIndex < 0 || command < 1 || command > 18) continue;
+      if (pointIndex < 0 ||
+          (maxPointIndex != null && pointIndex > maxPointIndex) ||
+          command < 1 ||
+          command > 18) {
+        continue;
+      }
 
       parsed.add(
         RouteInstruction(
@@ -288,7 +296,13 @@ class RouteService {
     final estimatedDuration = rawSeconds != null && rawSeconds > 0
         ? Duration(seconds: rawSeconds.round())
         : Duration(minutes: (totalMeters / 1000 / 15 * 60).ceil());
-    final instructions = RouteInstruction.parseAll(properties['voicehints']);
+    // Voice hints refer to indexes in the route geometry. Reject
+    // provider hints outside that geometry so guidance never points at a
+    // nonexistent route coordinate.
+    final instructions = RouteInstruction.parseAll(
+      properties['voicehints'],
+      maxPointIndex: points.length - 1,
+    );
 
     return BikeRoute(
       points: List.unmodifiable(points),
