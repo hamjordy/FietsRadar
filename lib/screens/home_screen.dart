@@ -1563,14 +1563,23 @@ class _HomeScreenState extends State<HomeScreen> {
   double get _remainingMeters {
     final route = _route;
     final position = _position;
-    if (route == null || position == null || route.points.isEmpty) {
-      return _route?.distanceMeters ?? 0;
-    }
+    if (route == null || route.points.isEmpty) return 0;
+    if (position == null) return route.distanceMeters;
 
-    final nearestIndex = _nearestRouteIndex(
-      route,
-      LatLng(position.latitude, position.longitude),
+    // Keep the remaining-distance display on the same route section as turn
+    // guidance. A global nearest-point search can jump to a nearby parallel
+    // road or an earlier loop segment and make the displayed distance shrink
+    // unexpectedly while navigation is active.
+    final current = LatLng(position.latitude, position.longitude);
+    final hasFreshFix = isUsableNavigationFix(
+      position.timestamp,
+      position.accuracy,
     );
+    final nearestIndex = _navigating
+        ? (hasFreshFix
+            ? _nearestRouteIndexNearProgress(route, current)
+            : _furthestRouteIndex)
+        : _nearestRouteIndex(route, current);
     final progressIndex = _navigating
         ? math.max(_furthestRouteIndex, nearestIndex)
         : nearestIndex;
