@@ -67,6 +67,11 @@ void main() {
         // Invalid fields must not be filtered out and shift later values.
         [4, 'invalid', 0, 60, 90],
         [5, 2, 'invalid', 60, 90],
+        [6, 2, 0, double.nan, 90],
+        [7, 2, 0, double.infinity, 90],
+        [8.5, 2, 0, 60, 90],
+        [9, 2.5, 0, 60, 90],
+        [10, 2, 0, -1, 90],
       ]);
 
       expect(instructions, isEmpty);
