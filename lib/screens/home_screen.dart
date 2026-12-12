@@ -410,7 +410,17 @@ class _HomeScreenState extends State<HomeScreen> {
             return;
           }
 
-          _mapController.rotate(-latestPosition.heading);
+          // Turn toward the latest riding direction using the shortest
+          // angular path. Limiting each correction prevents abrupt compass
+          // changes from making the map spin while the cyclist is moving.
+          final currentRotation = _mapController.camera.rotation;
+          final targetRotation = -latestPosition.heading;
+          final rotationDelta =
+              ((targetRotation - currentRotation + 540) % 360) - 180;
+          final rotationStep = rotationDelta.clamp(-12.0, 12.0);
+          if (rotationStep.abs() >= 0.5) {
+            _mapController.rotate(currentRotation + rotationStep);
+          }
         });
         _lastMapHeading = heading;
       }
