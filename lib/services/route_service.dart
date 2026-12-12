@@ -172,10 +172,27 @@ class RouteInstruction {
       // values would shift later fields left and could turn malformed data
       // into a different, but apparently valid, manoeuvre.
       final values = raw.take(5).toList();
-      if (values.any((value) => value is! num)) continue;
+      if (values.any((value) => value is! num || !value.isFinite)) {
+        continue;
+      }
 
-      final pointIndex = (values[0] as num).toInt();
-      final command = (values[1] as num).toInt();
+      final pointValue = values[0] as num;
+      final commandValue = values[1] as num;
+      final exitValue = values[2] as num;
+      final distanceValue = values[3] as num;
+      final angleValue = values[4] as num;
+      // These fields are discrete provider codes/indexes, not measurements.
+      // Reject fractional values instead of silently rounding them.
+      if (pointValue % 1 != 0 ||
+          commandValue % 1 != 0 ||
+          exitValue % 1 != 0 ||
+          angleValue % 1 != 0 ||
+          distanceValue < 0) {
+        continue;
+      }
+
+      final pointIndex = pointValue.toInt();
+      final command = commandValue.toInt();
       if (pointIndex < 0 ||
           (maxPointIndex != null && pointIndex > maxPointIndex) ||
           command < 1 ||
@@ -187,9 +204,9 @@ class RouteInstruction {
         RouteInstruction(
           pointIndex: pointIndex,
           command: command,
-          exitNumber: values[2].toInt().abs(),
-          distanceToNextMeters: values[3].toDouble().clamp(0, double.infinity).toDouble(),
-          angleDegrees: values[4].toInt(),
+          exitNumber: exitValue.toInt().abs(),
+          distanceToNextMeters: distanceValue.toDouble(),
+          angleDegrees: angleValue.toInt(),
         ),
       );
     }
