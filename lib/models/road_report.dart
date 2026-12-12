@@ -69,7 +69,11 @@ class RoadReport {
   final bool isResolved;
   final DateTime? resolvedAt;
 
-  bool get isActive => !isResolved;
+  /// Expired shared reports must not remain visible as active hazards.
+  /// Local reports have no server-confirmed expiry and remain locally active
+  /// until the user resolves them.
+  bool get isActive =>
+      !isResolved && (expiresAt == null || expiresAt!.isAfter(DateTime.now()));
 
   /// Describes whether the report has a server-confirmed expiry.
   /// Local reports are retained on this device and have no shared validity.
