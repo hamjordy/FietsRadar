@@ -1705,6 +1705,16 @@ class _HomeScreenState extends State<HomeScreen> {
           });
           _scheduleSharedReportsReconnect();
         },
+        onDone: () {
+          if (!mounted) return;
+          setState(() {
+            _sharingConnecting = false;
+            _sharingActive = false;
+            _sharingError =
+                'Live meldingenverbinding is gesloten. Opnieuw verbinden…';
+          });
+          _scheduleSharedReportsReconnect();
+        },
       );
     } catch (_) {
       if (!mounted) return;
