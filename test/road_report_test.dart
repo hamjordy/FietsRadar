@@ -71,14 +71,15 @@ void main() {
 
   group('Remote road reports', () {
     test('parses a shared report including its owner and expiry', () {
+      final now = DateTime.now().toUtc();
       final report = RoadReport.fromRemoteJson({
         'id': '2ba7e54e-3671-4d05-b66f-19ef7f88f88d',
         'user_id': 'a6e2fc01-a5ed-4e56-aebd-1136951aa51f',
         'report_type': 'slippery',
         'latitude': 52.0907,
         'longitude': 5.1214,
-        'created_at': DateTime.now().toUtc().subtract(const Duration(hours: 1)).toIso8601String(),
-        'expires_at': DateTime.now().toUtc().add(const Duration(hours: 3)).toIso8601String(),
+        'created_at': now.subtract(const Duration(hours: 1)).toIso8601String(),
+        'expires_at': now.add(const Duration(hours: 3)).toIso8601String(),
       });
 
       expect(report.isShared, isTrue);
@@ -88,12 +89,7 @@ void main() {
       expect(report.type, ReportType.slippery);
       expect(report.ownerId, 'a6e2fc01-a5ed-4e56-aebd-1136951aa51f');
       expect(report.location.latitude, 52.0907);
-      expect(
-        report.createdAt.toUtc(),
-        DateTime.parse(
-          (DateTime.now().toUtc().subtract(const Duration(hours: 1))).toIso8601String(),
-        ),
-      );
+      expect(report.createdAt.toUtc(), now.subtract(const Duration(hours: 1)));
       expect(report.expiresAt, isNotNull);
     });
 
