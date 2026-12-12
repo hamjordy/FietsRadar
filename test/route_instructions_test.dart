@@ -64,6 +64,9 @@ void main() {
         [2, 25, 0, 60, 90],
         [3, 2],
         ['not-a-number', 5, 0, 60, 90],
+        // Invalid fields must not be filtered out and shift later values.
+        [4, 'invalid', 0, 60, 90],
+        [5, 2, 'invalid', 60, 90],
       ]);
 
       expect(instructions, isEmpty);
