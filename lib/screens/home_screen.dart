@@ -189,7 +189,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final targetZoom = zoom ?? _navigationZoom;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_mapReady || !_navigating || _ridePaused || !_followMode) return;
 
@@ -206,6 +205,10 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
 
+      // Resolve zoom from the newest GPS speed when the queued camera
+      // update actually runs. A speed change between scheduling and this
+      // frame must not apply an outdated zoom level.
+      final targetZoom = zoom ?? _navigationZoom;
       final riderLocation = LatLng(
         latestPosition.latitude,
         latestPosition.longitude,
@@ -2415,7 +2418,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 await _initializeLocation();
               } else if (_navigating && !_ridePaused) {
                 setState(() => _followMode = true);
-                _followRider(zoom: 18.2);
+                // Recenter using the same speed-adaptive zoom as live follow.
+                _followRider();
               } else {
                 _mapController.move(_currentLocation, 16);
               }
