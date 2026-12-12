@@ -3,6 +3,22 @@ import 'package:fietsradar/services/route_service.dart';
 
 void main() {
   group('RouteInstruction', () {
+    test('adapts spoken warning stages to cycling speed', () {
+      expect(RouteInstruction.guidanceStageForDistance(550, 25), 1);
+      expect(RouteInstruction.guidanceStageForDistance(550, 15), 0);
+      expect(RouteInstruction.guidanceStageForDistance(350, 15), 1);
+      expect(RouteInstruction.guidanceStageForDistance(280, 5), 1);
+      expect(RouteInstruction.guidanceStageForDistance(100, 5), 2);
+      expect(RouteInstruction.guidanceStageForDistance(30, 5), 3);
+      expect(RouteInstruction.guidanceStageForDistance(10, 5), 4);
+    });
+
+    test('ignores invalid distances and handles unreliable speed safely', () {
+      expect(RouteInstruction.guidanceStageForDistance(double.nan, 20), 0);
+      expect(RouteInstruction.guidanceStageForDistance(-1, 20), 0);
+      expect(RouteInstruction.guidanceStageForDistance(250, double.nan), 2);
+    });
+
     test('parses BRouter voice hints and sorts them by route position', () {
       final instructions = RouteInstruction.parseAll([
         [18, 5, 0, 120, 90],
