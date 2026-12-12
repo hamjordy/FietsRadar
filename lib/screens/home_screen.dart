@@ -330,6 +330,11 @@ class _HomeScreenState extends State<HomeScreen> {
         _locationLoading = false;
         _locationError = error.toString().replaceFirst('Exception: ', '');
       });
+
+      // A one-shot GPS fix can time out while the continuous location stream
+      // is still able to acquire a position. Keep listening so the map can
+      // recover automatically instead of requiring an app restart.
+      unawaited(_startPositionTracking());
     }
   }
 
