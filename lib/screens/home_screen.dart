@@ -73,6 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _sharingError;
 
   StreamSubscription<Position>? _positionSubscription;
+  Timer? _positionReconnectTimer;
   Position? _position;
   List<Place> _suggestions = [];
   List<RoadReport> _reports = [];
@@ -298,6 +299,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _positionSubscription?.cancel();
+    _positionReconnectTimer?.cancel();
     _sharedReportsSubscription?.cancel();
     _sharedReconnectTimer?.cancel();
     _reportExpiryTimer?.cancel();
@@ -373,12 +375,22 @@ class _HomeScreenState extends State<HomeScreen> {
           );
           unawaited(_startPositionTracking());
         }
+        _schedulePositionReconnect();
       },
+      onDone: _schedulePositionReconnect,
     );
 
     setState(() {
       _backgroundTrackingActive = keepAliveInBackground &&
           defaultTargetPlatform == TargetPlatform.android;
+    });
+  }
+
+  void _schedulePositionReconnect() {
+    if (!mounted || _positionReconnectTimer?.isActive == true) return;
+    _positionReconnectTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted) return;
+      unawaited(_startPositionTracking());
     });
   }
 
@@ -401,9 +413,11 @@ class _HomeScreenState extends State<HomeScreen> {
         )) {
       return;
     }
+    _positionReconnectTimer?.cancel();
     _recordRidePosition(position);
     setState(() {
       _position = position;
+      _locationLoading = false;
       _locationError = null;
     });
 
