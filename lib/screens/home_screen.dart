@@ -370,6 +370,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onPositionChanged(Position position) {
     if (!mounted) return;
+
+    // Location streams can occasionally deliver delayed, duplicated or poor
+    // fixes. Keep the last accepted rider position instead of moving the map
+    // backwards or replacing a good fix with unreliable coordinates.
+    if (!position.latitude.isFinite ||
+        !position.longitude.isFinite ||
+        position.latitude < -90 ||
+        position.latitude > 90 ||
+        position.longitude < -180 ||
+        position.longitude > 180 ||
+        !isNewerUsableNavigationFix(
+          position.timestamp,
+          position.accuracy,
+          previousTimestamp: _position?.timestamp,
+        )) {
+      return;
+    }
     _recordRidePosition(position);
     setState(() {
       _position = position;
