@@ -22,6 +22,25 @@ class RouteInstruction {
   final double distanceToNextMeters;
   final int angleDegrees;
 
+  /// Select a useful spoken-warning stage based on current cycling speed.
+  /// Faster riders receive the first warning earlier; at low speed the
+  /// distance thresholds stay shorter to avoid announcing turns too soon.
+  static int guidanceStageForDistance(double meters, double speedKmh) {
+    if (!meters.isFinite || meters < 0) return 0;
+    final speed = speedKmh.isFinite ? speedKmh.clamp(0.0, 60.0) : 0.0;
+    final thresholds = speed >= 20
+        ? const [600.0, 250.0, 65.0, 20.0]
+        : speed >= 10
+            ? const [400.0, 160.0, 45.0, 15.0]
+            : const [300.0, 120.0, 35.0, 12.0];
+
+    if (meters <= thresholds[3]) return 4;
+    if (meters <= thresholds[2]) return 3;
+    if (meters <= thresholds[1]) return 2;
+    if (meters <= thresholds[0]) return 1;
+    return 0;
+  }
+
   String get label {
     switch (command) {
       case 1:
