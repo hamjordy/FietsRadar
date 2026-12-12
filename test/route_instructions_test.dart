@@ -18,6 +18,19 @@ void main() {
       expect(instructions.last.label, 'Sla rechtsaf');
     });
 
+    test('rejects voice hints outside the route geometry', () {
+      final instructions = RouteInstruction.parseAll(
+        [
+          [2, 5, 0, 60, 90],
+          [8, 2, 0, 60, -90],
+        ],
+        maxPointIndex: 5,
+      );
+
+      expect(instructions, hasLength(1));
+      expect(instructions.single.pointIndex, 2);
+    });
+
     test('formats roundabout exit instructions in Dutch', () {
       final instructions = RouteInstruction.parseAll([
         [12, 13, 3, 240, 180],
