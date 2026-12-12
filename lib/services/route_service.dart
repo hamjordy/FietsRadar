@@ -6,6 +6,22 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/place.dart';
 
+/// Shared GPS quality gate for navigation progress and automatic rerouting.
+bool isUsableNavigationFix(
+  DateTime timestamp,
+  double accuracy, {
+  DateTime? now,
+  Duration maxAge = const Duration(seconds: 8),
+  double maxAccuracy = 55,
+}) {
+  final age = (now ?? DateTime.now()).difference(timestamp);
+  return !age.isNegative &&
+      age <= maxAge &&
+      accuracy.isFinite &&
+      accuracy > 0 &&
+      accuracy <= maxAccuracy;
+}
+
 class RouteInstruction {
   const RouteInstruction({
     required this.pointIndex,
