@@ -225,6 +225,42 @@ class RouteService {
         .toList();
   }
 
+  /// Converts provider GeoJSON coordinates into validated route points.
+  /// Rejects the whole route if any coordinate is malformed or outside the
+  /// geographic range; silently skipping points could create false shortcuts.
+  static List<LatLng> parseRoutePoints(dynamic coordinates) {
+    if (coordinates is! List || coordinates.length < 2) {
+      throw Exception('De gevonden fietsroute bevat geen geldige routepunten.');
+    }
+
+    final points = <LatLng>[];
+    for (final coordinate in coordinates) {
+      if (coordinate is! List ||
+          coordinate.length < 2 ||
+          coordinate[0] is! num ||
+          coordinate[1] is! num) {
+        throw Exception('De routeprovider gaf ongeldige coördinaten terug.');
+      }
+
+      final longitude = (coordinate[0] as num).toDouble();
+      final latitude = (coordinate[1] as num).toDouble();
+      if (!longitude.isFinite ||
+          !latitude.isFinite ||
+          longitude < -180 ||
+          longitude > 180 ||
+          latitude < -90 ||
+          latitude > 90) {
+        throw Exception('De routeprovider gaf ongeldige coördinaten terug.');
+      }
+      points.add(LatLng(latitude, longitude));
+    }
+
+    if (points.length < 2) {
+      throw Exception('De gevonden fietsroute bevat te weinig routepunten.');
+    }
+    return List.unmodifiable(points);
+  }
+
   Future<BikeRoute> getBikeRoute({
     required LatLng start,
     required LatLng destination,
@@ -283,18 +319,7 @@ class RouteService {
     }
 
     final geometry = feature['geometry'] as Map<String, dynamic>?;
-    final coordinates = geometry?['coordinates'] as List<dynamic>?;
-    if (coordinates == null || coordinates.length < 2) {
-      throw Exception('De gevonden fietsroute bevat geen routepunten.');
-    }
-
-    final points = coordinates.map((coordinate) {
-      final pair = coordinate as List<dynamic>;
-      return LatLng(
-        (pair[1] as num).toDouble(),
-        (pair[0] as num).toDouble(),
-      );
-    }).toList();
+    final points = parseRoutePoints(geometry?['coordinates']);
 
     const distance = Distance();
     var totalMeters = 0.0;
