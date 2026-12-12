@@ -1584,6 +1584,13 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     } catch (_) {
       if (!mounted) return;
+      // A failed response can arrive after navigation was stopped or a new
+      // destination was selected. Do not show stale errors or speak over the
+      // newer route/session.
+      if (!_navigating || !identical(_destination, destination)) {
+        setState(() => _rerouting = false);
+        return;
+      }
       setState(() => _rerouting = false);
       _showMessage(
         'Nieuwe route berekenen is niet gelukt. Controleer je internetverbinding.',
