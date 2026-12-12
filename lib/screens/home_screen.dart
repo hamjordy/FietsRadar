@@ -1336,8 +1336,19 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _offRoute = false);
     }
 
-    while (_instructionCursor < route.instructions.length &&
-        nearestIndex > route.instructions[_instructionCursor].pointIndex + 5) {
+    // Retire a manoeuvre once the rider has travelled more than 15 m
+    // beyond its route point. A fixed number of polyline points is unreliable:
+    // point spacing varies between routing responses and can leave an old
+    // instruction active long after the turn has been passed.
+    while (_instructionCursor < route.instructions.length) {
+      final instructionPoint =
+          route.instructions[_instructionCursor].pointIndex;
+      final passedMeters = _distanceAlongRoute(
+        route,
+        instructionPoint,
+        nearestIndex,
+      );
+      if (passedMeters <= 15) break;
       _instructionCursor++;
       _lastAnnouncedGuidanceStage = 0;
     }
