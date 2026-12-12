@@ -168,11 +168,14 @@ class RouteInstruction {
     for (final raw in rawInstructions) {
       if (raw is! List || raw.length < 5) continue;
 
-      final values = raw.whereType<num>().toList();
-      if (values.length < 5) continue;
+      // Preserve the provider's positional fields. Filtering non-numeric
+      // values would shift later fields left and could turn malformed data
+      // into a different, but apparently valid, manoeuvre.
+      final values = raw.take(5).toList();
+      if (values.any((value) => value is! num)) continue;
 
-      final pointIndex = values[0].toInt();
-      final command = values[1].toInt();
+      final pointIndex = (values[0] as num).toInt();
+      final command = (values[1] as num).toInt();
       if (pointIndex < 0 ||
           (maxPointIndex != null && pointIndex > maxPointIndex) ||
           command < 1 ||
