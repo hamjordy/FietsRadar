@@ -6,6 +6,27 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/place.dart';
 
+/// Rejects delayed GPS events so an older fix cannot move the rider backwards.
+bool isNewerUsableNavigationFix(
+  DateTime timestamp,
+  double accuracy, {
+  DateTime? previousTimestamp,
+  DateTime? now,
+  Duration maxAge = const Duration(seconds: 15),
+  double maxAccuracy = 100,
+}) {
+  if (previousTimestamp != null && !timestamp.isAfter(previousTimestamp)) {
+    return false;
+  }
+  return isUsableNavigationFix(
+    timestamp,
+    accuracy,
+    now: now,
+    maxAge: maxAge,
+    maxAccuracy: maxAccuracy,
+  );
+}
+
 /// Shared GPS quality gate for navigation progress and automatic rerouting.
 bool isUsableNavigationFix(
   DateTime timestamp,
