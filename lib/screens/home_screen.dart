@@ -349,7 +349,21 @@ class _HomeScreenState extends State<HomeScreen> {
       if (_speedKmh >= 5 && headingIsReliable && headingDelta.abs() >= 4) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted || !_mapReady || !_navigating || _ridePaused || !_followMode) return;
-          _mapController.rotate(-heading);
+
+          // Use the newest heading when this queued frame runs. A delayed
+          // callback must not rotate the map back to an older GPS direction.
+          final latestPosition = _position;
+          if (latestPosition == null ||
+              !latestPosition.heading.isFinite ||
+              latestPosition.heading < 0 ||
+              latestPosition.heading > 360 ||
+              !latestPosition.headingAccuracy.isFinite ||
+              latestPosition.headingAccuracy > 35 ||
+              _speedKmh < 5) {
+            return;
+          }
+
+          _mapController.rotate(-latestPosition.heading);
         });
         _lastMapHeading = heading;
       }
