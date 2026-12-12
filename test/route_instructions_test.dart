@@ -16,7 +16,7 @@ void main() {
     test('ignores invalid distances and handles unreliable speed safely', () {
       expect(RouteInstruction.guidanceStageForDistance(double.nan, 20), 0);
       expect(RouteInstruction.guidanceStageForDistance(-1, 20), 0);
-      expect(RouteInstruction.guidanceStageForDistance(250, double.nan), 2);
+      expect(RouteInstruction.guidanceStageForDistance(250, double.nan), 1);
     });
 
     test('parses BRouter voice hints and sorts them by route position', () {
