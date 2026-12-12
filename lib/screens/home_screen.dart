@@ -74,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   StreamSubscription<Position>? _positionSubscription;
   Timer? _positionReconnectTimer;
+  int _positionTrackingGeneration = 0;
   Position? _position;
   List<Place> _suggestions = [];
   List<RoadReport> _reports = [];
@@ -298,6 +299,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    // Invalidate any asynchronous stream setup that is still awaiting cancel.
+    _positionTrackingGeneration++;
     _positionSubscription?.cancel();
     _positionReconnectTimer?.cancel();
     _sharedReportsSubscription?.cancel();
@@ -343,15 +346,20 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _startPositionTracking({
     bool keepAliveInBackground = false,
   }) async {
-    await _positionSubscription?.cancel();
-    if (!mounted) return;
+    // Multiple lifecycle/reconnect events can request a stream switch at
+    // nearly the same time. Only the newest request may install a listener.
+    final generation = ++_positionTrackingGeneration;
+    final previousSubscription = _positionSubscription;
+    _positionSubscription = null;
+    await previousSubscription?.cancel();
+    if (!mounted || generation != _positionTrackingGeneration) return;
 
-    _positionSubscription = _locationService
+    final subscription = _locationService
         .watchPosition(keepAliveInBackground: keepAliveInBackground)
         .listen(
       _onPositionChanged,
       onError: (Object error) {
-        if (!mounted) return;
+        if (!mounted || generation != _positionTrackingGeneration) return;
         setState(() {
           _locationError = keepAliveInBackground
               ? 'Achtergrond-GPS kon niet worden gestart.'
@@ -377,10 +385,18 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         _schedulePositionReconnect();
       },
-      onDone: () => _schedulePositionReconnect(
-        keepAliveInBackground: keepAliveInBackground,
-      ),
+      onDone: () {
+        if (generation != _positionTrackingGeneration) return;
+        _schedulePositionReconnect(
+          keepAliveInBackground: keepAliveInBackground,
+        );
+      },
     );
+    if (!mounted || generation != _positionTrackingGeneration) {
+      await subscription.cancel();
+      return;
+    }
+    _positionSubscription = subscription;
 
     setState(() {
       _backgroundTrackingActive = keepAliveInBackground &&
