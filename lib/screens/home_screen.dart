@@ -66,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void>? _reportsLoadFuture;
   StreamSubscription<List<RoadReport>>? _sharedReportsSubscription;
   Timer? _reportExpiryTimer;
+  Timer? _sharedReconnectTimer;
   List<RoadReport> _sharedReports = [];
   bool _sharingConnecting = false;
   bool _sharingActive = false;
@@ -298,6 +299,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _positionSubscription?.cancel();
     _sharedReportsSubscription?.cancel();
+    _sharedReconnectTimer?.cancel();
     _reportExpiryTimer?.cancel();
     _searchController.dispose();
     _navigationUiTick.dispose();
@@ -1663,8 +1665,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _connectSharedReports() async {
-    if (!_sharedReportService.isConfigured) return;
+    if (!_sharedReportService.isConfigured || _sharingConnecting) return;
 
+    _sharedReconnectTimer?.cancel();
+    _sharedReconnectTimer = null;
     await _sharedReportsSubscription?.cancel();
     if (!mounted) return;
     setState(() {
@@ -1683,6 +1687,8 @@ class _HomeScreenState extends State<HomeScreen> {
             _sharingConnecting = false;
             _sharingActive = true;
             _sharingError = null;
+            _sharedReconnectTimer?.cancel();
+            _sharedReconnectTimer = null;
             _reports = _combineReports(
               _reports.where((report) => !report.isShared),
               _sharedReports,
@@ -1695,8 +1701,9 @@ class _HomeScreenState extends State<HomeScreen> {
             _sharingConnecting = false;
             _sharingActive = false;
             _sharingError =
-                'Live meldingen konden niet worden bijgewerkt. Controleer je verbinding.';
+                'Live meldingen tijdelijk niet beschikbaar. Opnieuw verbinden…';
           });
+          _scheduleSharedReportsReconnect();
         },
       );
     } catch (_) {
@@ -1705,9 +1712,20 @@ class _HomeScreenState extends State<HomeScreen> {
         _sharingConnecting = false;
         _sharingActive = false;
         _sharingError =
-            'Verbinden met gedeelde meldingen is niet gelukt. Probeer opnieuw.';
+            'Verbinden met gedeelde meldingen is niet gelukt. Opnieuw proberen…';
       });
+      _scheduleSharedReportsReconnect();
     }
+  }
+
+  void _scheduleSharedReportsReconnect() {
+    if (!mounted || !_sharedReportService.isConfigured ||
+        _sharedReconnectTimer?.isActive == true) {
+      return;
+    }
+    _sharedReconnectTimer = Timer(const Duration(seconds: 20), () {
+      if (mounted) unawaited(_connectSharedReports());
+    });
   }
 
   void _removeExpiredSharedReports() {
