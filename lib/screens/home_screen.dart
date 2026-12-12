@@ -1282,10 +1282,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final instruction = _nextInstruction;
     if (route == null || position == null || instruction == null) return 0;
 
-    final nearestIndex = _nearestRouteIndex(
-      route,
-      LatLng(position.latitude, position.longitude),
-    );
+    // Use the same bounded route-progress search as live guidance. A global
+    // nearest-point lookup can jump to a nearby parallel/loop section and make
+    // the distance shown in the instruction panel disagree with spoken prompts.
+    final nearestIndex = _navigating
+        ? _nearestRouteIndexNearProgress(
+            route,
+            LatLng(position.latitude, position.longitude),
+          )
+        : _nearestRouteIndex(
+            route,
+            LatLng(position.latitude, position.longitude),
+          );
     final progressIndex = _navigating
         ? math.max(_furthestRouteIndex, nearestIndex)
         : nearestIndex;
