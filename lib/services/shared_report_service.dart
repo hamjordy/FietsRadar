@@ -89,7 +89,8 @@ class SharedReportService {
           'longitude': report.location.longitude,
         })
         .select()
-        .single();
+        .single()
+        .timeout(_requestTimeout);
     return RoadReport.fromRemoteJson(row);
   }
 
