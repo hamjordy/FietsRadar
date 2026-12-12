@@ -1359,15 +1359,19 @@ class _HomeScreenState extends State<HomeScreen> {
     // Use the same bounded route-progress search as live guidance. A global
     // nearest-point lookup can jump to a nearby parallel/loop section and make
     // the distance shown in the instruction panel disagree with spoken prompts.
+    final current = LatLng(position.latitude, position.longitude);
+    final hasFreshFix = isUsableNavigationFix(
+      position.timestamp,
+      position.accuracy,
+    );
+    // Keep the instruction distance stable while GPS is temporarily stale.
+    // Using an old coordinate here could move the displayed turn distance
+    // backwards even though the accepted route progress has not changed.
     final nearestIndex = _navigating
-        ? _nearestRouteIndexNearProgress(
-            route,
-            LatLng(position.latitude, position.longitude),
-          )
-        : _nearestRouteIndex(
-            route,
-            LatLng(position.latitude, position.longitude),
-          );
+        ? (hasFreshFix
+            ? _nearestRouteIndexNearProgress(route, current)
+            : _furthestRouteIndex)
+        : _nearestRouteIndex(route, current);
     final progressIndex = _navigating
         ? math.max(_furthestRouteIndex, nearestIndex)
         : nearestIndex;
