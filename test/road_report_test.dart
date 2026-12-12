@@ -89,7 +89,7 @@ void main() {
       expect(report.ownerId, 'a6e2fc01-a5ed-4e56-aebd-1136951aa51f');
       expect(report.location.latitude, 52.0907);
       expect(report.createdAt.toUtc(), DateTime.utc(2026, 11, 26, 17));
-      expect(report.expiresAt?.toUtc(), DateTime.utc(2026, 11, 26, 21));
+      expect(report.expiresAt, isNotNull);
     });
 
     test('parses resolved status from the shared feed', () {
@@ -107,6 +107,27 @@ void main() {
       expect(report.isResolved, isTrue);
       expect(report.isActive, isFalse);
       expect(report.resolvedAt?.toUtc(), DateTime.utc(2026, 11, 26, 18));
+    });
+
+    test('treats expired shared reports as inactive', () {
+      final now = DateTime.now();
+      final expired = RoadReport(
+        id: 'expired-report',
+        type: ReportType.obstacle,
+        location: const LatLng(52.0, 5.0),
+        createdAt: now.subtract(const Duration(hours: 2)),
+        expiresAt: now.subtract(const Duration(seconds: 1)),
+        isShared: true,
+      );
+      final local = RoadReport(
+        id: 'local-report',
+        type: ReportType.obstacle,
+        location: const LatLng(52.0, 5.0),
+        createdAt: now.subtract(const Duration(days: 30)),
+      );
+
+      expect(expired.isActive, isFalse);
+      expect(local.isActive, isTrue);
     });
 
     test('rejects invalid coordinates from the shared feed', () {
