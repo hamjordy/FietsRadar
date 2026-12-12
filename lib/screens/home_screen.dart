@@ -189,10 +189,27 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final target = LatLng(position.latitude, position.longitude);
     final targetZoom = zoom ?? _navigationZoom;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_mapReady || !_navigating || _ridePaused || !_followMode) return;
+
+      // GPS updates can arrive faster than FlutterMap can apply camera moves.
+      // Read the newest accepted fix here so queued callbacks never pull the
+      // camera back toward an older position.
+      final latestPosition = _position;
+      if (latestPosition == null) return;
+      final latestFixAge = DateTime.now().difference(latestPosition.timestamp);
+      if (latestFixAge.isNegative ||
+          latestFixAge > const Duration(seconds: 8) ||
+          !latestPosition.accuracy.isFinite ||
+          latestPosition.accuracy > 50) {
+        return;
+      }
+
+      final target = LatLng(
+        latestPosition.latitude,
+        latestPosition.longitude,
+      );
 
       // Avoid tiny GPS-noise corrections that make the map visibly tremble.
       // Keep zoom changes responsive even when the rider has barely moved.
