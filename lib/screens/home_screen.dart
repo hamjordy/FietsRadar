@@ -206,10 +206,42 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
 
-      final target = LatLng(
+      final riderLocation = LatLng(
         latestPosition.latitude,
         latestPosition.longitude,
       );
+
+      // Keep the rider a little below the screen center so more of the road
+      // ahead remains visible. The offset grows gently with cycling speed.
+      // When heading is unreliable or the cyclist is nearly stationary, keep
+      // the camera centered directly on the rider instead.
+      var target = riderLocation;
+      final heading = latestPosition.heading;
+      final canLookAhead = _speedKmh >= 5 &&
+          heading.isFinite &&
+          heading >= 0 &&
+          heading <= 360 &&
+          latestPosition.headingAccuracy.isFinite &&
+          latestPosition.headingAccuracy <= 35;
+      if (canLookAhead) {
+        final lookAheadMeters = _speedKmh >= 25
+            ? 38.0
+            : _speedKmh >= 15
+                ? 28.0
+                : 18.0;
+        final headingRadians = heading * math.pi / 180;
+        final latitudeRadians = riderLocation.latitude * math.pi / 180;
+        final northOffset = math.cos(headingRadians) * lookAheadMeters;
+        final eastOffset = math.sin(headingRadians) * lookAheadMeters;
+        // Put the camera center behind the rider; with heading-up rotation
+        // this places the rider lower on screen and opens up the road ahead.
+        target = LatLng(
+          riderLocation.latitude -
+              northOffset / 111320,
+          riderLocation.longitude -
+              eastOffset / (111320 * math.cos(latitudeRadians)),
+        );
+      }
 
       // Avoid tiny GPS-noise corrections that make the map visibly tremble.
       // Ease normal GPS updates toward the rider instead of snapping on every fix.
