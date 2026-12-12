@@ -77,8 +77,8 @@ void main() {
         'report_type': 'slippery',
         'latitude': 52.0907,
         'longitude': 5.1214,
-        'created_at': '2026-11-26T17:00:00Z',
-        'expires_at': '2026-11-26T21:00:00Z',
+        'created_at': DateTime.now().toUtc().subtract(const Duration(hours: 1)).toIso8601String(),
+        'expires_at': DateTime.now().toUtc().add(const Duration(hours: 3)).toIso8601String(),
       });
 
       expect(report.isShared, isTrue);
