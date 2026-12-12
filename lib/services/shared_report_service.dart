@@ -29,7 +29,7 @@ class SharedReportService {
       await Supabase.initialize(
         url: _projectUrl,
         publishableKey: _publishableKey,
-      );
+      ).timeout(const Duration(seconds: 10));
       _initialized = true;
     } catch (_) {
       _initializationFailed = true;
@@ -45,7 +45,9 @@ class SharedReportService {
 
   Future<void> ensureSignedIn() async {
     if (_client.auth.currentUser != null) return;
-    await _client.auth.signInAnonymously();
+    await _client.auth
+        .signInAnonymously()
+        .timeout(const Duration(seconds: 12));
     if (_client.auth.currentUser == null) {
       throw StateError('Anonieme aanmelding is niet gelukt.');
     }
