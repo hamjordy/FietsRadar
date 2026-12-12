@@ -212,17 +212,32 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
       // Avoid tiny GPS-noise corrections that make the map visibly tremble.
-      // Keep zoom changes responsive even when the rider has barely moved.
+      // Ease normal GPS updates toward the rider instead of snapping on every fix.
       final camera = _mapController.camera;
       final distanceToTarget = const Distance().as(
         LengthUnit.Meter,
         camera.center,
         target,
       );
-      final zoomChanged = (camera.zoom - targetZoom).abs() >= 0.1;
-      if (distanceToTarget < 2.5 && !zoomChanged) return;
+      final zoomDelta = targetZoom - camera.zoom;
+      if (distanceToTarget < 2.5 && zoomDelta.abs() < 0.1) return;
 
-      _mapController.move(target, targetZoom);
+      // Catch up immediately after a large GPS displacement; use a softer
+      // correction for ordinary movement so the map feels stable while riding.
+      final centerFactor = distanceToTarget > 80
+          ? 1.0
+          : distanceToTarget > 20
+              ? 0.8
+              : 0.55;
+      final smoothedCenter = LatLng(
+        camera.center.latitude +
+            (target.latitude - camera.center.latitude) * centerFactor,
+        camera.center.longitude +
+            (target.longitude - camera.center.longitude) * centerFactor,
+      );
+      final smoothedZoom = camera.zoom + zoomDelta.clamp(-0.35, 0.35) * 0.4;
+
+      _mapController.move(smoothedCenter, smoothedZoom);
     });
   }
 
