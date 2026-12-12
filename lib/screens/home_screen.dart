@@ -1207,6 +1207,31 @@ class _HomeScreenState extends State<HomeScreen> {
     await _startPositionTracking();
   }
 
+  int _nearestRouteIndexNearProgress(BikeRoute route, LatLng current) {
+    if (route.points.isEmpty) return 0;
+
+    // Allow a small look-back for normal GPS drift, but keep the search
+    // bounded ahead so nearby parallel sections cannot steal route progress.
+    final start = math.max(0, _furthestRouteIndex - 8);
+    final end = math.min(route.points.length - 1, _furthestRouteIndex + 200);
+    const distance = Distance();
+    var nearestIndex = start;
+    var nearestDistance = double.infinity;
+
+    for (var index = start; index <= end; index++) {
+      final meters = distance.as(
+        LengthUnit.Meter,
+        current,
+        route.points[index],
+      );
+      if (meters < nearestDistance) {
+        nearestDistance = meters;
+        nearestIndex = index;
+      }
+    }
+    return nearestIndex;
+  }
+
   int _nearestRouteIndex(BikeRoute route, LatLng current) {
     const distance = Distance();
     var nearestIndex = 0;
@@ -1278,7 +1303,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final current = LatLng(position.latitude, position.longitude);
     const distance = Distance();
     _checkNearbyReportAlerts(current, distance);
-    var nearestIndex = _nearestRouteIndex(route, current);
+    // Search near the cyclist's current progress instead of across the
+    // entire route. On loops, switchbacks or roads running alongside an
+    // earlier section, a global nearest-point search can jump far ahead and
+    // skip upcoming turn instructions.
+    var nearestIndex = _nearestRouteIndexNearProgress(route, current);
     final nearestDistance = distance.as(
       LengthUnit.Meter,
       current,
