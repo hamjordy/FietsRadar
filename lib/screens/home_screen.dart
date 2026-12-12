@@ -313,7 +313,9 @@ class _HomeScreenState extends State<HomeScreen> {
         _locationError = null;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _mapController.move(_currentLocation, 15);
+        if (mounted && _mapReady && !_navigating) {
+          _mapController.move(_currentLocation, 15);
+        }
       });
       await _startPositionTracking();
       await _loadRouteProfile();
@@ -2193,9 +2195,13 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             onMapReady: () {
               _mapReady = true;
-              // Restore follow mode if navigation was started before the map
-              // finished mounting or after returning from another tab.
-              if (_navigating && !_ridePaused && _followMode) _followRider();
+              // GPS and map initialization can finish in either order.
+              // Center on the acquired fix unless live navigation owns the camera.
+              if (_navigating && !_ridePaused && _followMode) {
+                _followRider();
+              } else if (_position != null) {
+                _mapController.move(_currentLocation, 15);
+              }
             },
           ),
           children: [
