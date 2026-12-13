@@ -102,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _arrivalAnnounced = false;
   int _navigationSessionGeneration = 0;
   int _routeRequestGeneration = 0;
+  bool _startingNavigation = false;
   bool _voiceGuidanceEnabled = true;
   bool _nearbySafetyAlertsEnabled = true;
   bool _showReportDistances = true;
@@ -1172,77 +1173,81 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _startNavigation() async {
-    if (_route == null || _destination == null) return;
-
-    // Android 13+ hides ordinary app notifications until the user grants
-    // POST_NOTIFICATIONS. Ask while the app is visible, before starting the
-    // location foreground service.
-    final notificationsAllowed =
-        await _locationService.requestNotificationPermission();
-    if (!mounted) return;
-    if (!notificationsAllowed &&
-        defaultTargetPlatform == TargetPlatform.android) {
-      _showMessage(
-        'Meldingen zijn niet toegestaan. Navigatie kan starten, maar de '
-        'blijvende melding is mogelijk niet zichtbaar. Zet meldingen aan '
-        'voor FietsRadar in de Android-instellingen.',
-      );
+    if (_startingNavigation || _navigating || _route == null || _destination == null) {
+      return;
     }
-    _navigationSessionGeneration++;
-    _announcedNearbyReportIds.clear();
-    _rideStartedAt = DateTime.now();
-    _ridePausedAt = null;
-    _ridePausedDuration = Duration.zero;
-    _ridePaused = false;
-    _lastRidePosition = _position;
-    _recordedRideMeters = 0;
-    _lastPersistedRideMeters = 0;
-    _rideMaxSpeedKmh = 0;
-    _lastMapHeading = null;
-    setState(() {
-      // A new navigation session always starts with automatic rider follow.
-      _followMode = true;
-      // Always return to the map when navigation starts so the live route
-      // guidance panel is visible, even if the user was on another tab.
-      _selectedTab = 0;
-      _navigating = true;
-      _offRoute = false;
-      _offRouteUpdates = 0;
-      _instructionCursor = 0;
-      _furthestRouteIndex = 0;
-      _lastAnnouncedGuidanceStage = 0;
-      _arrivalAnnounced = false;
-    });
-    // Start the foreground location service while the app is visible. Android
-    // can then keep the user-initiated navigation session alive with the
-    // persistent notification when the screen is turned off.
-    await _startPositionTracking(keepAliveInBackground: true);
-    if (!mounted || !_navigating) return;
-    // Center the live map on the rider immediately; the route panel above it
-    // displays the next manoeuvre and remaining distance.
-    // The map may just have been rebuilt after switching tabs. Queue the
-    // initial camera update until FlutterMap confirms it is attached.
-    _followRider();
-    if (_position != null &&
-        _position!.heading.isFinite &&
-        _position!.heading >= 0 &&
-        _position!.heading <= 360 &&
-        _position!.headingAccuracy.isFinite &&
-        _position!.headingAccuracy <= 35 &&
-        _position!.speed >= 1.4) {
-      final heading = _position!.heading;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_mapReady || !_navigating || !_followMode) return;
-        _mapController.rotate(-heading);
+    _startingNavigation = true;
+    try {
+      // Android 13+ hides ordinary app notifications until the user grants
+      // POST_NOTIFICATIONS. Ask while the app is visible, before starting the
+      // location foreground service.
+      final notificationsAllowed =
+          await _locationService.requestNotificationPermission();
+      if (!mounted) return;
+      if (!notificationsAllowed &&
+          defaultTargetPlatform == TargetPlatform.android) {
+        _showMessage(
+          'Meldingen zijn niet toegestaan. Navigatie kan starten, maar de '
+          'blijvende melding is mogelijk niet zichtbaar. Zet meldingen aan '
+          'voor FietsRadar in de Android-instellingen.',
+        );
+      }
+      // The selected route may have changed while Android displayed permission UI.
+      if (_route == null || _destination == null || _navigating) return;
+      _navigationSessionGeneration++;
+      _announcedNearbyReportIds.clear();
+      _rideStartedAt = DateTime.now();
+      _ridePausedAt = null;
+      _ridePausedDuration = Duration.zero;
+      _ridePaused = false;
+      _lastRidePosition = _position;
+      _recordedRideMeters = 0;
+      _lastPersistedRideMeters = 0;
+      _rideMaxSpeedKmh = 0;
+      _lastMapHeading = null;
+      setState(() {
+        _followMode = true;
+        _selectedTab = 0;
+        _navigating = true;
+        _offRoute = false;
+        _offRouteUpdates = 0;
+        _instructionCursor = 0;
+        _furthestRouteIndex = 0;
+        _lastAnnouncedGuidanceStage = 0;
+        _arrivalAnnounced = false;
       });
-      _lastMapHeading = heading;
+      // Keep user-initiated navigation alive when the screen is off.
+      await _startPositionTracking(keepAliveInBackground: true);
+      if (!mounted || !_navigating) return;
+      _followRider();
+      if (_position != null &&
+          _position!.heading.isFinite &&
+          _position!.heading >= 0 &&
+          _position!.heading <= 360 &&
+          _position!.headingAccuracy.isFinite &&
+          _position!.headingAccuracy <= 35 &&
+          _position!.speed >= 1.4) {
+        final heading = _position!.heading;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_mapReady || !_navigating || !_followMode) return;
+          _mapController.rotate(-heading);
+        });
+        _lastMapHeading = heading;
+      }
+      await _persistActiveRideSession();
+      if (!mounted || !_navigating) return;
+      await _announce(
+        'FietsRadar navigatie gestart. '
+        'Je route is ${formatDistance(_route!.distanceMeters)}. '
+        'Volg de route op de kaart en let op het verkeer.',
+      );
+    } catch (error) {
+      if (mounted && !_navigating) {
+        _showMessage('Navigatie starten is mislukt: ${error.toString()}');
+      }
+    } finally {
+      _startingNavigation = false;
     }
-    await _persistActiveRideSession();
-    await _announce(
-      'FietsRadar navigatie gestart. '
-      'Je route is ${formatDistance(_route!.distanceMeters)}. '
-      'Volg de route op de kaart en let op het verkeer.',
-    );
   }
 
   Future<void> _pauseRide() async {
