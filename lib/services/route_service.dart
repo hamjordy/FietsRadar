@@ -258,6 +258,25 @@ class RouteService {
     return Duration(minutes: fallbackMinutes);
   }
 
+  /// Scales the original route ETA to the remaining distance without
+  /// allowing stale or out-of-range progress to create negative/oversized ETAs.
+  static Duration estimateRemainingRouteDuration({
+    required double totalMeters,
+    required double remainingMeters,
+    required Duration totalDuration,
+  }) {
+    if (totalMeters <= 0 ||
+        !totalMeters.isFinite ||
+        !remainingMeters.isFinite ||
+        totalDuration.isNegative) {
+      return Duration.zero;
+    }
+    final ratio = (remainingMeters / totalMeters).clamp(0.0, 1.0);
+    return Duration(
+      seconds: (totalDuration.inSeconds * ratio).round(),
+    );
+  }
+
   DateTime? _lastGeocodeRequest;
 
   Future<List<Place>> searchPlaces(String query) async {
