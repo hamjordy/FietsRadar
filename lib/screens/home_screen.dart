@@ -1273,11 +1273,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _stopNavigation() async {
-    // Invalidate pending arrival work before its asynchronous save/speech steps
-    // can accidentally stop a newer navigation session.
-    _navigationSessionGeneration++;
+    // Invalidate pending arrival work before saving. A new ride may start
+    // while storage is busy, so this stop must not tear down that newer ride.
+    final sessionGeneration = ++_navigationSessionGeneration;
     await _saveCurrentRide();
-    if (!mounted) return;
+    if (!mounted || sessionGeneration != _navigationSessionGeneration) return;
     setState(() {
       _navigating = false;
       _offRoute = false;
@@ -1285,6 +1285,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _offRouteUpdates = 0;
     });
     await _speechService.stop();
+    if (!mounted || sessionGeneration != _navigationSessionGeneration) return;
     // Stopping navigation removes the ongoing foreground notification and
     // returns location updates to normal foreground-only tracking.
     await _startPositionTracking();
