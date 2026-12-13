@@ -100,6 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _rerouting = false;
   bool _backgroundTrackingActive = false;
   bool _arrivalAnnounced = false;
+  int _navigationSessionGeneration = 0;
   bool _voiceGuidanceEnabled = true;
   bool _nearbySafetyAlertsEnabled = true;
   bool _showReportDistances = true;
@@ -1183,6 +1184,7 @@ class _HomeScreenState extends State<HomeScreen> {
         'voor FietsRadar in de Android-instellingen.',
       );
     }
+    _navigationSessionGeneration++;
     _announcedNearbyReportIds.clear();
     _rideStartedAt = DateTime.now();
     _ridePausedAt = null;
@@ -1267,6 +1269,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _stopNavigation() async {
+    // Invalidate pending arrival work before its asynchronous save/speech steps
+    // can accidentally stop a newer navigation session.
+    _navigationSessionGeneration++;
     await _saveCurrentRide();
     if (!mounted) return;
     setState(() {
@@ -1488,10 +1493,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _completeArrival() async {
     if (!_navigating || _arrivalAnnounced) return;
+    final sessionGeneration = _navigationSessionGeneration;
+    final destination = _destination;
     setState(() => _arrivalAnnounced = true);
     await _saveCurrentRide();
+    if (!mounted ||
+        !_navigating ||
+        sessionGeneration != _navigationSessionGeneration ||
+        !identical(_destination, destination)) {
+      return;
+    }
     await _announce('Je bent aangekomen op je bestemming.');
-    if (!mounted) return;
+    if (!mounted ||
+        !_navigating ||
+        sessionGeneration != _navigationSessionGeneration ||
+        !identical(_destination, destination)) {
+      return;
+    }
 
     // The destination is reached: stop the foreground navigation service so
     // it does not keep GPS running in the background after the ride is saved.
@@ -1505,6 +1523,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _clearCompletedRoute() {
+    _navigationSessionGeneration++;
     setState(() {
       _arrivalAnnounced = false;
       _route = null;
