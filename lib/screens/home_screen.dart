@@ -101,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _backgroundTrackingActive = false;
   bool _arrivalAnnounced = false;
   int _navigationSessionGeneration = 0;
+  int _routeRequestGeneration = 0;
   bool _voiceGuidanceEnabled = true;
   bool _nearbySafetyAlertsEnabled = true;
   bool _showReportDistances = true;
@@ -817,14 +818,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _selectDestination(Place place) async {
+    final requestGeneration = ++_routeRequestGeneration;
     FocusScope.of(context).unfocus();
     if (_navigating) {
       await _stopNavigation();
     }
+    if (!mounted || requestGeneration != _routeRequestGeneration) return;
     if (_position == null) {
       await _initializeLocation();
     }
-    if (!mounted) return;
+    if (!mounted || requestGeneration != _routeRequestGeneration) return;
 
     final position = _position;
     if (position == null) {
@@ -833,7 +836,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     await _rememberRecentPlace(place);
-    if (!mounted) return;
+    if (!mounted || requestGeneration != _routeRequestGeneration) return;
 
     setState(() {
       _destination = place;
@@ -850,7 +853,7 @@ class _HomeScreenState extends State<HomeScreen> {
         destination: place.location,
         profile: _routeProfile,
       );
-      if (!mounted) return;
+      if (!mounted || requestGeneration != _routeRequestGeneration) return;
       setState(() {
         _route = route;
         _routeLoading = false;
@@ -868,7 +871,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestGeneration != _routeRequestGeneration) return;
       setState(() {
         _routeLoading = false;
         _destination = null;
@@ -936,13 +939,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _restoreActiveRideSession() async {
+    final requestGeneration = _routeRequestGeneration;
     ActiveRideSession? session;
     try {
       session = await _rideHistoryService.loadActiveSession();
     } catch (_) {
       return;
     }
-    if (!mounted || session == null) return;
+    if (!mounted || requestGeneration != _routeRequestGeneration || session == null) return;
     final restoredSession = session;
 
     final now = DateTime.now();
@@ -971,7 +975,7 @@ class _HomeScreenState extends State<HomeScreen> {
         destination: destination.location,
         profile: profile,
       );
-      if (!mounted) return;
+      if (!mounted || requestGeneration != _routeRequestGeneration) return;
       setState(() {
         _destination = destination;
         _searchController.text = destination.name;
@@ -1523,6 +1527,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _clearCompletedRoute() {
+    _routeRequestGeneration++;
     _navigationSessionGeneration++;
     setState(() {
       _arrivalAnnounced = false;
