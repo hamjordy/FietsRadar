@@ -122,6 +122,53 @@ void main() {
       }
     });
 
+    test('clamps remaining route ETA to the route bounds', () {
+      const duration = Duration(minutes: 80);
+      expect(
+        RouteService.estimateRemainingRouteDuration(
+          totalMeters: 20000,
+          remainingMeters: 10000,
+          totalDuration: duration,
+        ),
+        const Duration(minutes: 40),
+      );
+      expect(
+        RouteService.estimateRemainingRouteDuration(
+          totalMeters: 20000,
+          remainingMeters: 30000,
+          totalDuration: duration,
+        ),
+        duration,
+      );
+      expect(
+        RouteService.estimateRemainingRouteDuration(
+          totalMeters: 20000,
+          remainingMeters: -100,
+          totalDuration: duration,
+        ),
+        Duration.zero,
+      );
+    });
+
+    test('returns zero for invalid remaining ETA inputs', () {
+      expect(
+        RouteService.estimateRemainingRouteDuration(
+          totalMeters: double.nan,
+          remainingMeters: 10,
+          totalDuration: const Duration(minutes: 10),
+        ),
+        Duration.zero,
+      );
+      expect(
+        RouteService.estimateRemainingRouteDuration(
+          totalMeters: 100,
+          remainingMeters: double.infinity,
+          totalDuration: const Duration(minutes: 10),
+        ),
+        Duration.zero,
+      );
+    });
+
     test('handles invalid route distance safely', () {
       expect(
         RouteService.estimateRouteDuration(
