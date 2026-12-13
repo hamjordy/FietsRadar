@@ -236,6 +236,27 @@ class BikeRoute {
 class RouteService {
   static const String _userAgent =
       'FietsRadar/0.1.0 (https://github.com/hamjordy/FietsRadar)';
+  static const int _maxProviderDurationSeconds = 7 * 24 * 60 * 60;
+
+  /// Uses provider ETA only when it is finite and within a plausible bound.
+  /// Malformed values fall back to a conservative 15 km/h estimate.
+  static Duration estimateRouteDuration({
+    required double totalMeters,
+    required double? providerSeconds,
+  }) {
+    if (providerSeconds != null &&
+        providerSeconds.isFinite &&
+        providerSeconds > 0 &&
+        providerSeconds <= _maxProviderDurationSeconds) {
+      return Duration(seconds: providerSeconds.round());
+    }
+
+    if (!totalMeters.isFinite || totalMeters <= 0) {
+      return Duration.zero;
+    }
+    final fallbackMinutes = (totalMeters / 1000 / 15 * 60).ceil();
+    return Duration(minutes: fallbackMinutes);
+  }
 
   DateTime? _lastGeocodeRequest;
 
@@ -398,9 +419,10 @@ class RouteService {
     final rawSeconds = double.tryParse(
       properties['total-time']?.toString() ?? '',
     );
-    final estimatedDuration = rawSeconds != null && rawSeconds > 0
-        ? Duration(seconds: rawSeconds.round())
-        : Duration(minutes: (totalMeters / 1000 / 15 * 60).ceil());
+    final estimatedDuration = estimateRouteDuration(
+      totalMeters: totalMeters,
+      providerSeconds: rawSeconds,
+    );
     // Voice hints refer to indexes in the route geometry. Reject
     // provider hints outside that geometry so guidance never points at a
     // nonexistent route coordinate.
