@@ -2661,10 +2661,13 @@ class _HomeScreenState extends State<HomeScreen> {
         : _navigating
             ? _remainingMeters
             : route.distanceMeters;
-    final estimatedRemainingSeconds = route.distanceMeters > 0
-        ? route.estimatedDuration.inSeconds *
-            (remaining / route.distanceMeters)
-        : route.estimatedDuration.inSeconds;
+    final estimatedRemainingDuration =
+        RouteService.estimateRemainingRouteDuration(
+      totalMeters: route.distanceMeters,
+      remainingMeters: remaining,
+      totalDuration: route.estimatedDuration,
+    );
+    final estimatedRemainingSeconds = estimatedRemainingDuration.inSeconds;
     final minutes = _arrivalAnnounced
         ? 0
         : _navigating
@@ -3549,10 +3552,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final remainingDistance = route == null
         ? 0.0
         : (_navigating ? _remainingMeters : route.distanceMeters);
-    final estimatedRemainingSeconds = route == null || route.distanceMeters <= 0
+    final estimatedRemainingSeconds = route == null
         ? 0.0
-        : route.estimatedDuration.inSeconds *
-            (remainingDistance / route.distanceMeters);
+        : RouteService.estimateRemainingRouteDuration(
+            totalMeters: route.distanceMeters,
+            remainingMeters: remainingDistance,
+            totalDuration: route.estimatedDuration,
+          ).inSeconds.toDouble();
     final remainingDuration = route == null
         ? Duration.zero
         : _navigating
