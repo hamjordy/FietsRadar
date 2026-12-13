@@ -187,6 +187,10 @@ class RouteInstruction {
           commandValue % 1 != 0 ||
           exitValue % 1 != 0 ||
           angleValue % 1 != 0 ||
+          exitValue < 0 ||
+          exitValue > 20 ||
+          angleValue < -360 ||
+          angleValue > 360 ||
           distanceValue < 0) {
         continue;
       }
@@ -204,7 +208,7 @@ class RouteInstruction {
         RouteInstruction(
           pointIndex: pointIndex,
           command: command,
-          exitNumber: exitValue.toInt().abs(),
+          exitNumber: exitValue.toInt(),
           distanceToNextMeters: distanceValue.toDouble(),
           angleDegrees: angleValue.toInt(),
         ),
