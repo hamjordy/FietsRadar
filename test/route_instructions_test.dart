@@ -94,6 +94,45 @@ void main() {
     });
   });
 
+  group('RouteService route ETA', () {
+    test('uses a valid provider duration', () {
+      expect(
+        RouteService.estimateRouteDuration(
+          totalMeters: 15000,
+          providerSeconds: 3600,
+        ),
+        const Duration(seconds: 3600),
+      );
+    });
+
+    test('falls back for non-finite, negative and implausible durations', () {
+      for (final seconds in [
+        double.nan,
+        double.infinity,
+        -1.0,
+        7 * 24 * 60 * 60 + 1.0,
+      ]) {
+        expect(
+          RouteService.estimateRouteDuration(
+            totalMeters: 15000,
+            providerSeconds: seconds,
+          ),
+          const Duration(minutes: 60),
+        );
+      }
+    });
+
+    test('handles invalid route distance safely', () {
+      expect(
+        RouteService.estimateRouteDuration(
+          totalMeters: double.infinity,
+          providerSeconds: null,
+        ),
+        Duration.zero,
+      );
+    });
+  });
+
   group('RouteService route geometry', () {
     test('converts valid GeoJSON longitude-latitude pairs', () {
       final points = RouteService.parseRoutePoints([
