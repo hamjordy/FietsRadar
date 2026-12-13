@@ -1574,11 +1574,24 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    final sessionGeneration = _navigationSessionGeneration;
     _lastRerouteAttempt = DateTime.now();
     setState(() => _rerouting = true);
     await _announce(
       'Je rijdt niet meer op de geplande route. Ik bereken een nieuwe fietsroute. Keer om zodra dat veilig kan.',
     );
+
+    // Speech can yield while the rider stops navigation or starts a new ride.
+    // Never let this reroute continue into a different navigation session.
+    if (!mounted ||
+        !_navigating ||
+        sessionGeneration != _navigationSessionGeneration ||
+        !identical(_destination, destination)) {
+      if (mounted && sessionGeneration == _navigationSessionGeneration) {
+        setState(() => _rerouting = false);
+      }
+      return;
+    }
 
     // Speech may take long enough for the GPS fix to become stale. Start the
     // request from the newest reliable location, never the old trigger point.
@@ -1607,8 +1620,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       // Do not install a late response after navigation was stopped or the
       // rider selected a different destination while routing was in flight.
-      if (!_navigating || !identical(_destination, destination)) {
-        setState(() => _rerouting = false);
+      if (!_navigating ||
+          sessionGeneration != _navigationSessionGeneration ||
+          !identical(_destination, destination)) {
+        if (sessionGeneration == _navigationSessionGeneration) {
+          setState(() => _rerouting = false);
+        }
         return;
       }
 
@@ -1637,8 +1654,12 @@ class _HomeScreenState extends State<HomeScreen> {
       // A failed response can arrive after navigation was stopped or a new
       // destination was selected. Do not show stale errors or speak over the
       // newer route/session.
-      if (!_navigating || !identical(_destination, destination)) {
-        setState(() => _rerouting = false);
+      if (!_navigating ||
+          sessionGeneration != _navigationSessionGeneration ||
+          !identical(_destination, destination)) {
+        if (sessionGeneration == _navigationSessionGeneration) {
+          setState(() => _rerouting = false);
+        }
         return;
       }
       setState(() => _rerouting = false);
